@@ -1,3 +1,4 @@
+
 {% load static %}
 
 <nav class="navbar navbar-expand-lg bg-dark navbar-dark">
@@ -23,29 +24,54 @@
             <span class="navbar-toggler-icon"></span>
         </button>
 
+
         <div class="collapse navbar-collapse" id="mainNavbar">
 
             <div class="navbar-nav">
-                <a class="nav-link" href="{% url 'game-list' %}">Games</a>
-                <a class="nav-link" href="{% url 'genre-list' %}">Genres</a>
-                <a class="nav-link" href="{% url 'platform-list' %}">Platforms</a>
-                <a class="nav-link" href="{% url 'review-list' %}">Reviews</a>
+                <a class="nav-link" href="{% url 'game-list' %}">
+                    Games
+                </a>
+
+                <a class="nav-link" href="{% url 'genre-list' %}">
+                    Genres
+                </a>
+
+                <a class="nav-link" href="{% url 'platform-list' %}">
+                    Platforms
+                </a>
+
+                <a class="nav-link" href="{% url 'review-list' %}">
+                    Reviews
+                </a>
             </div>
 
             <div class="navbar-nav ms-auto align-items-lg-center">
 
                 {% if request.user.is_authenticated %}
 
-                    <a class="nav-link" href="{% url 'game-create' %}">
-                        Add Game
-                    </a>
-                    <a class="nav-link" href="{% url 'genre-create' %}">
-                        Add Genre
-                    </a>
-                    <a class="nav-link" href="{% url 'platform-create' %}">
-                        Add Platform
-                    </a>
-                    <a class="nav-link" href="{% url 'review-create' %}">
+                    {% if perms.games.add_game %}
+                        <a class="nav-link"
+                           href="{% url 'game-create' %}">
+                            Add Game
+                        </a>
+                    {% endif %}
+
+                    {% if perms.games.add_genre %}
+                        <a class="nav-link"
+                           href="{% url 'genre-create' %}">
+                            Add Genre
+                        </a>
+                    {% endif %}
+
+                    {% if perms.platforms.add_platform %}
+                        <a class="nav-link"
+                           href="{% url 'platform-create' %}">
+                            Add Platform
+                        </a>
+                    {% endif %}
+
+                    <a class="nav-link"
+                       href="{% url 'review-create' %}">
                         Add Review
                     </a>
 
@@ -53,33 +79,39 @@
                         Hello, {{ request.user.username }}
                     </span>
 
-                    <a class="nav-link" href="{% url 'profile-detail' %}">
+                    <a class="nav-link"
+                       href="{% url 'profile-detail' %}">
                         My Profile
                     </a>
 
-                    <form method="post" action="{% url 'logout' %}">
+                    <form method="post"
+                          action="{% url 'logout' %}"
+                          class="ms-lg-2">
                         {% csrf_token %}
+
                         <button type="submit"
                                 class="btn btn-outline-light btn-sm">
                             Logout
                         </button>
                     </form>
 
-
                 {% else %}
 
-                    <a class="nav-link" href="{% url 'login' %}">
+                    <a class="nav-link"
+                       href="{% url 'login' %}">
                         Login
                     </a>
 
-                    <a class="nav-link" href="{% url 'register' %}">
+                    <a class="nav-link"
+                       href="{% url 'register' %}">
                         Register
                     </a>
+
 
                 {% endif %}
 
             </div>
-        </div>
 
+        </div>
     </div>
 </nav>
