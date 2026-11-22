@@ -1,70 +1,107 @@
-from django.shortcuts import render, redirect, get_object_or_404
+
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db.models import Q
+from django.urls import reverse, reverse_lazy
+from django.views.generic import (
+    ListView,
+    DetailView,
+    CreateView,
+    UpdateView,
+    DeleteView,
+)
 
 from .forms import ReviewForm
 from .models import Review
 
 
-def review_list(request):
-    reviews = Review.objects.all()
-
-    context = {
-        'reviews': reviews,
-    }
-
-    return render(request, 'reviews/review_list.html', context)
 
 
-def review_detail(request, pk):
-    review = get_object_or_404(Review, pk=pk)
+class ReviewListView(ListView):
+    model = Review
+    template_name = 'reviews/review_list.html'
+    context_object_name = 'reviews'
 
-    context = {
-        'review': review,
-    }
-
-    return render(request, 'reviews/review_detail.html', context)
-
-
-def review_create(request):
-    form = ReviewForm(request.POST or None)
-
-    if form.is_valid():
-        form.save()
-        return redirect('review-list')
-
-    context = {
-        'form': form,
-    }
-
-    return render(request, 'reviews/review_form.html', context)
-
-
-def review_update(request, pk):
-    review = get_object_or_404(Review, pk=pk)
-    form = ReviewForm(request.POST or None, instance=review)
+    def get_queryset(self):
+        return Review.objects.select_related(
+            'game', 'author'
+        ).all()
 
 
 
 
-    if form.is_valid():
-        form.save()
-        return redirect('review-detail', pk=review.pk)
 
-    context = {
-        'form': form,
-    }
+class ReviewDetailView(DetailView):
+    model = Review
+    template_name = 'reviews/review_detail.html'
+    context_object_name = 'review'
 
-    return render(request, 'reviews/review_form.html', context)
+    def get_queryset(self):
+        return Review.objects.select_related(
+            'game', 'author'
+        )
 
 
-def review_delete(request, pk):
-    review = get_object_or_404(Review, pk=pk)
 
-    if request.method == 'POST':
-        review.delete()
-        return redirect('review-list')
 
-    context = {
-        'review': review,
-    }
 
-    return render(request, 'reviews/review_confirm_delete.html', context)
+class ReviewCreateView(LoginRequiredMixin, CreateView):
+    model = Review
+    form_class = ReviewForm
+    template_name = 'reviews/review_form.html'
+    success_url = reverse_lazy('review-list')
+
+    def form_valid(self, form):
+        form.instance.author = self.request.user
+        return super().form_valid(form)
+
+
+
+
+
+class ReviewUpdateView(LoginRequiredMixin, UpdateView):
+    model = Review
+    form_class = ReviewForm
+    template_name = 'reviews/review_form.html'
+    context_object_name = 'review'
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        user = self.request.user
+
+        if user.is_superuser:
+            return queryset
+
+        if user.has_perm('reviews.change_review'):
+            return queryset
+
+        return queryset.filter(author=user)
+
+    def get_success_url(self):
+        return reverse(
+            'review-detail',
+            kwargs={'pk': self.object.pk}
+        )
+
+
+
+
+class ReviewDeleteView(LoginRequiredMixin, DeleteView):
+    model = Review
+    template_name = 'reviews/review_confirm_delete.html'
+    context_object_name = 'review'
+
+    success_url = reverse_lazy('review-list')
+
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        user = self.request.user
+
+        if user.is_superuser:
+            return queryset
+
+
+        if user.has_perm('reviews.delete_review'):
+            return queryset
+
+        return queryset.filter(author=user)

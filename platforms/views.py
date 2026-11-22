@@ -1,67 +1,80 @@
-from django.shortcuts import render, redirect, get_object_or_404
+
+from django.contrib.auth.mixins import (
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+)
+from django.urls import reverse, reverse_lazy
+from django.views.generic import (
+    ListView,
+    DetailView,
+    CreateView,
+    UpdateView,
+    DeleteView,
+)
 
 from .forms import PlatformForm
 from .models import Platform
 
-def platform_list(request):
-    platforms = Platform.objects.all()
-
-    context = {
-        'platforms': platforms,
-    }
-
-    return render(request, 'platforms/platform_list.html', context)
 
 
 
-def platform_detail(request, pk):
-    platform = get_object_or_404(Platform, pk=pk)
-
-    context = {
-        'platform': platform,
-    }
-
-    return render(request, 'platforms/platform_detail.html', context)
+class PlatformListView(ListView):
+    model = Platform
+    template_name = 'platforms/platform_list.html'
+    context_object_name = 'platforms'
 
 
-def platform_create(request):
-    form = PlatformForm(request.POST or None)
-
-    if form.is_valid():
-        form.save()
-        return redirect('platform-list')
-
-    context = {
-        'form': form,
-    }
-
-    return render(request, 'platforms/platform_form.html', context)
 
 
-def platform_update(request, pk):
-    platform = get_object_or_404(Platform, pk=pk)
-    form = PlatformForm(request.POST or None, instance=platform)
-
-    if form.is_valid():
-        form.save()
-        return redirect('platform-detail', pk=platform.pk)
-
-    context = {
-        'form': form,
-    }
-
-    return render(request, 'platforms/platform_form.html', context)
+class PlatformDetailView(DetailView):
+    model = Platform
+    template_name = 'platforms/platform_detail.html'
+    context_object_name = 'platform'
 
 
-def platform_delete(request, pk):
-    platform = get_object_or_404(Platform, pk=pk)
 
-    if request.method == 'POST':
-        platform.delete()
-        return redirect('platform-list')
 
-    context = {
-        'platform': platform,
-    }
+class PlatformCreateView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    CreateView
+):
+    model = Platform
+    form_class = PlatformForm
+    template_name = 'platforms/platform_form.html'
+    permission_required = 'platforms.add_platform'
+    success_url = reverse_lazy('platform-list')
 
-    return render(request, 'platforms/platform_confirm_delete.html', context)
+
+
+
+class PlatformUpdateView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    UpdateView
+):
+    model = Platform
+    form_class = PlatformForm
+    template_name = 'platforms/platform_form.html'
+    context_object_name = 'platform'
+    permission_required = 'platforms.change_platform'
+
+    def get_success_url(self):
+        return reverse(
+            'platform-detail',
+            kwargs={'pk': self.object.pk}
+        )
+
+
+
+
+class PlatformDeleteView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    DeleteView
+):
+    model = Platform
+    template_name = 'platforms/platform_confirm_delete.html'
+    context_object_name = 'platform'
+    permission_required = 'platforms.delete_platform'
+    success_url = reverse_lazy('platform-list')

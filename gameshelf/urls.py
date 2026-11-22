@@ -26,6 +26,7 @@ urlpatterns = [
     path('games/', include('games.urls')),
     path('platforms/', include('platforms.urls')),
     path('reviews/', include('reviews.urls')),
+    path('accounts/', include('accounts.urls')),
 
     path('', RedirectView.as_view(pattern_name='game-list', permanent=False)),
 

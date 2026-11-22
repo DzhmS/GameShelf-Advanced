@@ -1,174 +1,218 @@
-from django.shortcuts import render, redirect, get_object_or_404
 
+from django.contrib.auth.mixins import (
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+)
+from django.db.models.functions import Lower
+from django.urls import reverse, reverse_lazy
+from django.views.generic import (
+    ListView,
+    DetailView,
+    CreateView,
+    UpdateView,
+    DeleteView,
+)
+
+
+from platforms.models import Platform
 from .forms import GameForm, GenreForm
 from .models import Game, Genre
-from platforms.models import Platform
-from django.db.models.functions import Lower
 
 
-def game_list(request):
-    sort = request.GET.get('sort', 'title')
-    genre_id = request.GET.get('genre')
-    platform_id = request.GET.get('platform')
-
-    allowed_sorts = [
-        'title',
-        '-title',
-        'release_date',
-        '-release_date',
-    ]
-
-    if sort not in allowed_sorts:
-        sort = 'title'
-
-    games = Game.objects.all()
-    genres = Genre.objects.all()
-    platforms = Platform.objects.all()
-
-    if genre_id:
-        games = games.filter(genres__pk=genre_id)
-
-    if platform_id:
-        games = games.filter(platforms__pk=platform_id)
-
-    if sort == 'title':
-        games = games.order_by(Lower('title'))
-    elif sort == '-title':
-        games = games.order_by(Lower('title').desc())
-    elif sort == 'release_date':
-        games = games.order_by('release_date')
-    else:
-        games = games.order_by('-release_date')
-
-    context = {
-        'games': games,
-        'genres': genres,
-        'platforms': platforms,
-
-        'selected_genre': genre_id,
-        'selected_platform': platform_id,
-        'selected_sort': sort,
-    }
-
-    return render(request, "games/game_list.html", context)
 
 
-def game_detail(request, pk):
-    game = get_object_or_404(Game, pk=pk)
-    reviews = game.review_set.all()
 
-    context = {
-        'game': game,
-        'reviews': reviews,
-    }
-    return render(request, "games/game_detail.html", context)
+class GameListView(ListView):
+    model = Game
+    template_name = 'games/game_list.html'
+    context_object_name = 'games'
 
+    def get_queryset(self):
+        games = Game.objects.all().prefetch_related(
+            'genres', 'platforms'
+        )
 
-def game_create(request):
-    form = GameForm(request.POST or None, request.FILES or None)
+        sort = self.request.GET.get('sort', 'title')
+        genre_id = self.request.GET.get('genre')
+        platform_id = self.request.GET.get('platform')
 
-    if form.is_valid():
-        form.save()
-        return redirect('game-list')
+        allowed_sorts = (
+            'title',
+            '-title',
+            'release_date',
+            '-release_date',
+        )
 
-    context = {
-        'form': form,
-    }
+        if sort not in allowed_sorts:
+            sort = 'title'
 
-    return render(request, "games/game_form.html", context)
+        if genre_id:
+            games = games.filter(genres__pk=genre_id)
 
+        if platform_id:
+            games = games.filter(platforms__pk=platform_id)
 
-def game_update(request, pk):
-    game = get_object_or_404(Game, pk=pk)
+        games = games.distinct()
 
-    form = GameForm(
-        request.POST or None,
-        request.FILES or None,
-        instance=game
-    )
+        if sort == 'title':
+            return games.order_by(Lower('title'))
 
-    if form.is_valid():
-        form.save()
-        return redirect('game-detail', pk=game.pk)
+        if sort == '-title':
+            return games.order_by(Lower('title').desc())
 
-    context = {
-        'form': form,
-    }
+        return games.order_by(sort)
 
-    return render(request, 'games/game_form.html', context)
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
 
-def game_delete(request, pk):
-    game = get_object_or_404(Game, pk=pk)
+        sort = self.request.GET.get('sort', 'title')
+        allowed_sorts = (
+            'title',
+            '-title',
+            'release_date',
+            '-release_date',
+        )
 
-    if request.method == 'POST':
-        game.delete()
-        return redirect('game-list')
+        if sort not in allowed_sorts:
+            sort = 'title'
 
-    context = {
-        'game': game,
-    }
+        context['genres'] = Genre.objects.all()
+        context['platforms'] = Platform.objects.all()
+        context['selected_genre'] = self.request.GET.get('genre')
+        context['selected_platform'] = self.request.GET.get('platform')
+        context['selected_sort'] = sort
 
-    return render(request, 'games/game_confirm_delete.html', context)
-
-
-def genre_list(request):
-    genres = Genre.objects.all()
-
-    context = {
-        'genres': genres,
-    }
-
-    return render(request, 'genres/genre_list.html', context)
+        return context
 
 
-def genre_detail(request, pk):
-    genre = get_object_or_404(Genre, pk=pk)
+class GameDetailView(DetailView):
+    model = Game
+    template_name = 'games/game_detail.html'
+    context_object_name = 'game'
 
-    context = {
-        'genre': genre,
-    }
-
-    return render(request, 'genres/genre_detail.html', context)
-
-
-def genre_create(request):
-    form = GenreForm(request.POST or None)
-
-    if form.is_valid():
-        form.save()
-        return redirect('genre-list')
-
-    context = {
-        'form': form,
-    }
-
-    return render(request, 'genres/genre_form.html', context)
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['reviews'] = self.object.reviews.all()
+        return context
 
 
-def genre_update(request, pk):
-    genre = get_object_or_404(Genre, pk=pk)
-    form = GenreForm(request.POST or None, instance=genre)
+class GameCreateView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    CreateView
+):
+    model = Game
+    form_class = GameForm
+    template_name = 'games/game_form.html'
+    permission_required = 'games.add_game'
+    success_url = reverse_lazy('game-list')
 
-    if form.is_valid():
-        form.save()
-        return redirect('genre-detail', pk=genre.pk)
-
-    context = {
-        'form': form,
-    }
-
-    return render(request, 'genres/genre_form.html', context)
+    def form_valid(self, form):
+        form.instance.created_by = self.request.user
+        return super().form_valid(form)
 
 
-def genre_delete(request, pk):
-    genre = get_object_or_404(Genre, pk=pk)
+class GameUpdateView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    UpdateView
+):
+    model = Game
+    form_class = GameForm
+    template_name = 'games/game_form.html'
+    context_object_name = 'game'
+    permission_required = 'games.change_game'
 
-    if request.method == 'POST':
-        genre.delete()
-        return redirect('genre-list')
+    def get_queryset(self):
+        queryset = super().get_queryset()
 
-    context = {
-        'genre': genre,
-    }
+        if self.request.user.is_superuser:
+            return queryset
 
-    return render(request, 'genres/genre_confirm_delete.html', context)
+        return queryset.filter(
+            created_by=self.request.user
+        )
+
+    def get_success_url(self):
+        return reverse(
+            'game-detail',
+            kwargs={'pk': self.object.pk}
+        )
+
+
+class GameDeleteView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    DeleteView
+):
+    model = Game
+    template_name = 'games/game_confirm_delete.html'
+    context_object_name = 'game'
+    permission_required = 'games.delete_game'
+    success_url = reverse_lazy('game-list')
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+
+        if self.request.user.is_superuser:
+            return queryset
+
+        return queryset.filter(
+            created_by=self.request.user
+        )
+
+
+
+
+class GenreListView(ListView):
+    model = Genre
+    template_name = 'genres/genre_list.html'
+    context_object_name = 'genres'
+
+
+class GenreDetailView(DetailView):
+    model = Genre
+    template_name = 'genres/genre_detail.html'
+    context_object_name = 'genre'
+
+
+class GenreCreateView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    CreateView
+):
+    model = Genre
+    form_class = GenreForm
+    template_name = 'genres/genre_form.html'
+    permission_required = 'games.add_genre'
+    success_url = reverse_lazy('genre-list')
+
+
+class GenreUpdateView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    UpdateView
+):
+    model = Genre
+    form_class = GenreForm
+    template_name = 'genres/genre_form.html'
+    context_object_name = 'genre'
+    permission_required = 'games.change_genre'
+
+    def get_success_url(self):
+        return reverse(
+            'genre-detail',
+            kwargs={'pk': self.object.pk}
+        )
+
+
+class GenreDeleteView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    DeleteView
+):
+    model = Genre
+    template_name = 'genres/genre_confirm_delete.html'
+    context_object_name = 'genre'
+    permission_required = 'games.delete_genre'
+    success_url = reverse_lazy('genre-list')
