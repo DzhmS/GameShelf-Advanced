@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-4">
+
+    <a href="{% url 'collection-list' %}"
+       class="btn btn-outline-secondary mb-3">
+        Back to Collections
+    </a>
+
+    <h1>{{ collection.name }}</h1>
+
+    <p class="text-muted">
+        {{ collection.description|default:"No description." }}
+    </p>
+
+    <div class="mb-4">
+        <a href="{% url 'collection-update' collection.pk %}"
+           class="btn btn-warning">
+            Edit Collection
+        </a>
+
+        <a href="{% url 'collection-delete' collection.pk %}"
+           class="btn btn-danger">
+            Delete Collection
+        </a>
+    </div>
+
+    <h3>Games in this Collection</h3>
+
+    <div class="row g-3 mt-2">
+        {% for game in collection.games.all %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            {{ game.title }}
+                        </h5>
+
+                        <p class="card-text">
+                            {{ game.description|truncatewords:20 }}
+                        </p>
+
+                        <a href="{% url 'game-detail' game.pk %}"
+                           class="btn btn-outline-primary">
+                            View Game
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <p class="text-muted">
+                    No games added to this collection yet.
+                </p>
+
+                <a href="{% url 'collection-update' collection.pk %}"
+                   class="btn btn-primary">
+                    Add Games
+                </a>
+            </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

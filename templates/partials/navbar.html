@@ -75,14 +75,21 @@
                         Add Review
                     </a>
 
-                    <span class="navbar-text ms-lg-3 me-lg-3">
-                        Hello, {{ request.user.username }}
-                    </span>
+
+
+                    <a class="nav-link"
+                        href="{% url 'collection-list' %}">
+                            My Collections
+                    </a>
 
                     <a class="nav-link"
                        href="{% url 'profile-detail' %}">
                         My Profile
                     </a>
+
+                    <span class="navbar-text ms-lg-3 me-lg-3">
+                        Hello, {{ request.user.username }}
+                    </span>
 
                     <form method="post"
                           action="{% url 'logout' %}"

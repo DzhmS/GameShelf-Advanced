@@ -1,10 +1,17 @@
 from django.conf import settings
+from django.core.validators import MinLengthValidator
 from django.db import models
 
 
 class GameCollection(models.Model):
-    name = models.CharField(max_length=50)
-    description = models.TextField(blank=True)
+    name = models.CharField(
+        max_length=50,
+        validators=[MinLengthValidator(3)]
+    )
+
+    description = models.TextField(
+        blank=True
+    )
 
 
     user = models.ForeignKey(
@@ -19,9 +26,19 @@ class GameCollection(models.Model):
         blank=True
     )
 
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
 
 
+    class Meta:
+        ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'name'],
+                name='unique_collection_name_per_user'
+            )
+        ]
 
     def __str__(self):
         return self.name
