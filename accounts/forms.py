@@ -3,6 +3,8 @@ from django.contrib.auth.forms import UserCreationForm
 from .models import AppUser
 from django import forms
 
+from django.utils import timezone
+
 class AppUserCreationForm(UserCreationForm):
     email = forms.EmailField(
         required=True,
@@ -76,6 +78,15 @@ class AppUserCreationForm(UserCreationForm):
 
 
 class AppUserProfileForm(forms.ModelForm):
+    date_joined = forms.CharField(
+        label='Member Since',
+        required=False,
+        disabled=True,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+        })
+    )
+
     class Meta:
         model = AppUser
         fields = (
@@ -112,3 +123,15 @@ class AppUserProfileForm(forms.ModelForm):
             }),
 
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        if self.instance and self.instance.pk:
+            joined_date = timezone.localtime(
+                self.instance.date_joined
+            )
+
+            self.fields['date_joined'].initial = joined_date.strftime(
+                '%d %B %Y'
+            )

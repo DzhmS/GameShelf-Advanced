@@ -17,6 +17,16 @@ class PlatformForm(forms.ModelForm):
             ),
         }
 
+        labels = {
+            'name': 'Platform Name',
+            'description': 'Description',
+        }
+
+        help_texts = {
+            'name': 'Enter at least 2 characters.',
+            'description': 'Optional description of the platform.',
+        }
+
     def clean_name(self):
         name = self.cleaned_data['name'].strip()
 

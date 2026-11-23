@@ -24,6 +24,10 @@
             <p><strong>First Name:</strong> {{ profile_user.first_name|default:"Not provided" }}</p>
             <p><strong>Last Name:</strong> {{ profile_user.last_name|default:"Not provided" }}</p>
             <p><strong>Bio:</strong> {{ profile_user.bio|default:"No bio yet." }}</p>
+            <p class="text-muted">
+                <strong>Member Since:</strong>
+                {{ object.date_joined|date:"d F Y" }}
+            </p>
 
             <a href="{% url 'profile-edit' %}"
                class="btn btn-primary">

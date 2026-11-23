@@ -9,12 +9,15 @@ class ReviewForm(forms.ModelForm):
         fields = ['game', 'rating', 'comment']
 
         labels = {
+            'game': 'Game',
             'rating': 'Score',
             'comment': 'Review Comment',
+
         }
 
         help_texts = {
             'rating': 'Enter a score from 1 to 100.',
+            'comment': 'If provided!!!, the comment must contain at least 5 characters.',
 
         }
 

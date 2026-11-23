@@ -29,6 +29,22 @@ class GameForm(forms.ModelForm):
             'image' : forms.FileInput(),
         }
 
+        labels = {
+            'title': 'Game Title',
+            'release_date': 'Release Date',
+            'genres': 'Genres',
+            'platforms': 'Platforms',
+            'image': 'Cover Image',
+        }
+
+        help_texts = {
+            'title': 'Enter at least 2 characters.',
+            'release_date': 'Select the official release date.',
+            'genres': 'Select one or more genres.',
+            'platforms': 'Select the supported platforms.',
+            'image': 'Optional cover image for the game.',
+        }
+
     def clean_title(self):
         title = self.cleaned_data['title'].strip()
 
@@ -53,6 +69,16 @@ class GenreForm(forms.ModelForm):
             'description': forms.Textarea(
                 attrs={'rows': 4, 'placeholder': 'Enter description'}
             ),
+        }
+
+        labels = {
+            'name': 'Genre Name',
+            'description': 'Description',
+        }
+
+        help_texts = {
+            'name': 'Enter at least 2 characters.',
+            'description': 'Optional description of the genre.',
         }
 
     def clean_name(self):
