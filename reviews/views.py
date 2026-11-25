@@ -12,6 +12,7 @@ from django.views.generic import (
 
 from .forms import ReviewForm
 from .models import Review
+from games.models import Game
 
 
 
@@ -53,6 +54,25 @@ class ReviewCreateView(LoginRequiredMixin, CreateView):
     def form_valid(self, form):
         form.instance.author = self.request.user
         return super().form_valid(form)
+
+    def get_initial(self):
+        initial = super().get_initial()
+        game_id = self.request.GET.get('game')
+
+        try:
+            game_id = int(game_id)
+
+            if game_id <= 0:
+                game_id = None
+
+        except (ValueError, TypeError):
+            game_id = None
+
+
+        if game_id and Game.objects.filter(pk=game_id).exists():
+            initial['game'] = game_id
+        return initial
+
 
 
 

@@ -7,9 +7,11 @@
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="mb-0">Games</h1>
-    <a href="{% url 'game-create' %}" class="btn btn-success">
-        Add Game
-    </a>
+    {% if perms.games.add_game %}
+        <a href="{% url 'game-create' %}" class="btn btn-success">
+            Add Game
+        </a>
+    {% endif %}
 </div>
 
 <form method="get" class="row g-3 align-items-end mb-4">

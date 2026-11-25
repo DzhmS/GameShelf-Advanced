@@ -36,6 +36,25 @@ class GameListView(ListView):
         genre_id = self.request.GET.get('genre')
         platform_id = self.request.GET.get('platform')
 
+        try:
+            genre_id = int(genre_id)
+
+            if genre_id <= 0:
+                genre_id = None
+
+        except (ValueError, TypeError):
+            genre_id = None
+
+
+        try:
+            platform_id = int(platform_id)
+
+            if platform_id <= 0:
+                platform_id = None
+
+        except (ValueError, TypeError):
+            platform_id = None
+
         allowed_sorts = (
             'title',
             '-title',

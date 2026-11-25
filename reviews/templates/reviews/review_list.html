@@ -26,6 +26,15 @@
                         </a>
                     </h5>
 
+                    <p class="text-muted small mb-2">
+                        <strong>Written by:</strong>
+                        {% if review.author %}
+                            {{ review.author.username }}
+                        {% else %}
+                            Unknown User
+                        {% endif %}
+                    </p>
+
                     <p class="card-text">
                         <strong>Score:</strong>
                         {{ review.rating }}/100

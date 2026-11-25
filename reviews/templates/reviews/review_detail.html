@@ -1,4 +1,3 @@
-
 {% extends 'base.html' %}
 {% load game_filters %}
 
@@ -12,6 +11,15 @@
         <h1 class="card-title mb-3">
             Review for {{ review.game.title }}
         </h1>
+
+    <p class="text-muted">
+        <strong>Written by:</strong>
+        {% if review.author %}
+            {{ review.author.username }}
+        {% else %}
+            Unknown User
+        {% endif %}
+    </p>
 
         <p>
             <strong>Game:</strong>
@@ -48,15 +56,24 @@
         <hr>
 
         <div class="mt-4 d-flex gap-2 flex-wrap">
-            <a href="{% url 'review-update' review.pk %}"
-               class="btn btn-primary">
-                Edit
-            </a>
 
-            <a href="{% url 'review-delete' review.pk %}"
-               class="btn btn-danger">
-                Delete
-            </a>
+            {% if request.user.is_authenticated %}
+
+                {% if request.user == review.author or request.user.is_superuser or perms.reviews.change_review %}
+                    <a href="{% url 'review-update' review.pk %}"
+                       class="btn btn-primary">
+                        Edit
+                    </a>
+                {% endif %}
+
+                {% if request.user == review.author or request.user.is_superuser or perms.reviews.delete_review %}
+                    <a href="{% url 'review-delete' review.pk %}"
+                       class="btn btn-danger">
+                        Delete
+                    </a>
+                {% endif %}
+
+            {% endif %}
 
             <a href="{% url 'game-detail' review.game.pk %}"
                class="btn btn-outline-secondary">
@@ -67,6 +84,7 @@
                class="btn btn-secondary">
                 All Reviews
             </a>
+
         </div>
 
     </div>
