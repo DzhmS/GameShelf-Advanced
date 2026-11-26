@@ -47,6 +47,8 @@ INSTALLED_APPS = [
     'reviews',
     'accounts',
     'game_collections',
+
+    'rest_framework',
 ]
 
 AUTH_USER_MODEL = 'accounts.AppUser'

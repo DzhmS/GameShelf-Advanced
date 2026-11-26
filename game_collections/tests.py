@@ -4,6 +4,10 @@ from django.urls import reverse
 
 from .models import GameCollection
 
+from rest_framework.test import APITestCase
+from rest_framework import status
+from django.contrib.auth import get_user_model
+
 
 User = get_user_model()
 
@@ -177,3 +181,67 @@ class GameCollectionTests(TestCase):
                 pk=self.collection.pk
             ).exists()
         )
+
+
+class CollectionAPITests(APITestCase):
+    def setUp(self):
+        User = get_user_model()
+
+        self.user1 = User.objects.create_user(
+            username="api_user1",
+            password="TestPassword123!"
+        )
+
+        self.user2 = User.objects.create_user(
+            username="api_user2",
+            password="TestPassword123!"
+        )
+
+        self.collection1 = GameCollection.objects.create(
+            name="Test Collection",
+            user=self.user1
+        )
+
+        self.collection2 = GameCollection.objects.create(
+            name="Test Collection2",
+            user=self.user2
+        )
+
+    def test_collection_list_authenticated(self):
+        self.client.force_authenticate(user=self.user1)
+
+        response = self.client.get('/api/collections/')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+
+    def test_collection_list_unauthenticated(self):
+        response = self.client.get('/api/collections/')
+
+        self.assertIn(
+            response.status_code,
+            [status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN]
+        )
+
+    def test_collection_user_isolation(self):
+        self.client.force_authenticate(user=self.user1)
+
+        response = self.client.get('/api/collections/')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['id'], self.collection1.pk)
+
+    def test_collection_create_api(self):
+        self.client.force_authenticate(user=self.user1)
+
+        response = self.client.post(
+            '/api/collections/',
+            {'name': 'API Collection', 'description': 'Created via API'},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+        collection = GameCollection.objects.get(name='API Collection')
+        self.assertEqual(collection.user, self.user1)

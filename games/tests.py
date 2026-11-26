@@ -5,6 +5,10 @@ from django.urls import reverse
 
 from .models import Game
 
+from rest_framework.test import APITestCase
+from rest_framework import status
+from datetime import date
+
 
 User = get_user_model()
 
@@ -68,3 +72,32 @@ class GamePermissionTests(TestCase):
             game.created_by,
             self.editor
         )
+
+
+
+class GameAPITests(APITestCase):
+    def setUp(self):
+        self.game = Game.objects.create(
+            title="Test Game",
+            description="Test description",
+            release_date=date(2011, 1, 1),
+            developer="Test Developer",
+            publisher="Test Publisher",
+        )
+
+    def test_game_list_api(self):
+        response = self.client.get('/api/games/')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_game_detail_api(self):
+        response = self.client.get(f'/api/games/{self.game.pk}/')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['title'], self.game.title)
+
+    def test_nonexistent_game_api(self):
+        response = self.client.get('/api/games/999999/')
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+
+
+

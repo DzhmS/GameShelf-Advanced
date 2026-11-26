@@ -29,6 +29,9 @@ urlpatterns = [
     path('accounts/', include('accounts.urls')),
     path('collections/', include('game_collections.urls')),
 
+    path('api/', include('games.api_urls')),
+    path('api/', include('game_collections.api_urls')),
+
     path('', RedirectView.as_view(pattern_name='game-list', permanent=False)),
 
 ]
