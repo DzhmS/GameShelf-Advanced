@@ -148,3 +148,8 @@ STATICFILES_DIRS = [
 
 LOGIN_REDIRECT_URL = 'game-list'
 LOGIN_URL = 'login'
+
+CELERY_BROKER_URL = "redis://localhost:6379/0"
+
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = "GameShelf <noreply@gameshelf.local>"

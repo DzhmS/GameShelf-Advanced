@@ -9,12 +9,26 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 
 from .forms import AppUserProfileForm
 
+from django.db import transaction
+from accounts.tasks import send_welcome_email_task
+
 class RegisterView(CreateView):
 
     model = get_user_model()
     form_class = AppUserCreationForm
     template_name = 'accounts/register.html'
     success_url = reverse_lazy('login')
+
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        email = self.object.email
+
+        transaction.on_commit(
+            lambda: send_welcome_email_task.delay(email)
+        )
+
+        return response
 
 
 

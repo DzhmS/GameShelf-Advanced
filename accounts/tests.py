@@ -2,6 +2,8 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from unittest.mock import patch
+
 
 User = get_user_model()
 
@@ -72,3 +74,21 @@ class AccountTests(TestCase):
             response,
             f"{reverse('login')}?next={reverse('profile-detail')}"
         )
+
+    def test_registration_triggers_welcome_email(self):
+        with patch('accounts.views.send_welcome_email_task.delay') as mocked_task:
+            with self.captureOnCommitCallbacks(execute=True):
+                response = self.client.post(
+                    reverse('register'),
+                    {
+                        'username': 'celerytest',
+                        'email': 'celerytest@example.com',
+                        'first_name': 'Celery',
+                        'last_name': 'Test',
+                        'password1': 'StrongPass123!',
+                        'password2': 'StrongPass123!',
+                    }
+                )
+
+            self.assertRedirects(response, reverse('login'))
+            mocked_task.assert_called_once_with('celerytest@example.com')
