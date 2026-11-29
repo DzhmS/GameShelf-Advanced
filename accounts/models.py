@@ -1,6 +1,8 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.core.validators import RegexValidator, MinLengthValidator
+from django.db.models import Q, UniqueConstraint
+from django.db.models.functions import Lower
 
 
 class AppUser(AbstractUser):
@@ -16,12 +18,23 @@ class AppUser(AbstractUser):
         ],
         help_text='3–24 characters. Letters, numbers, underscores and dots only.',
     )
+
     bio = models.TextField(max_length=500, blank=True)
+
     profile_picture = models.ImageField(
         upload_to='profiles/',
         blank=True,
         null=True,
     )
+
+    class Meta:
+        constraints = [
+            UniqueConstraint(
+                Lower('email'),
+                condition=~Q(email=''),
+                name='unique_appuser_email_ci',
+            )
+        ]
 
     def __str__(self):
         return self.username

@@ -4,6 +4,9 @@ from django.urls import reverse
 
 from unittest.mock import patch
 
+from django.core.management import call_command
+from django.contrib.auth.models import Group
+
 
 User = get_user_model()
 
@@ -92,3 +95,64 @@ class AccountTests(TestCase):
 
             self.assertRedirects(response, reverse('login'))
             mocked_task.assert_called_once_with('celerytest@example.com')
+
+    def test_setup_groups_command(self):
+        call_command("setup_groups")
+
+
+        self.assertTrue(
+            Group.objects.filter(name="Editors").exists()
+        )
+
+        self.assertTrue(
+            Group.objects.filter(name="Moderators").exists()
+        )
+
+
+        editors = Group.objects.get(name="Editors")
+        moderators = Group.objects.get(name="Moderators")
+
+
+        self.assertEqual(editors.permissions.count(), 4)
+        self.assertEqual(moderators.permissions.count(), 3)
+
+
+        editor_permissions = set(
+            editors.permissions.values_list("codename", flat=True)
+        )
+
+        self.assertSetEqual(
+            editor_permissions,
+            {
+                "add_game",
+                "change_game",
+                "delete_game",
+                "view_game",
+            }
+        )
+
+
+        moderator_permissions = set(
+            moderators.permissions.values_list("codename", flat=True)
+        )
+
+        self.assertSetEqual(
+            moderator_permissions,
+            {
+                "change_review",
+                "delete_review",
+                "view_review",
+            }
+        )
+
+
+        call_command("setup_groups")
+
+
+        self.assertEqual(
+            Group.objects.filter(name="Editors").count(), 1
+        )
+
+        self.assertEqual(
+            Group.objects.filter(name="Moderators").count(), 1
+        )
