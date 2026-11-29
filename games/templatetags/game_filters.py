@@ -15,3 +15,7 @@ def score_label(value):
         return 'Average'
 
     return 'Poor'
+
+@register.simple_tag
+def game_review_count(game):
+    return game.reviews.count()

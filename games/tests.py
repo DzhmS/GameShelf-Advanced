@@ -9,6 +9,7 @@ from rest_framework.test import APITestCase
 from rest_framework import status
 from datetime import date
 
+from .forms import GameForm
 
 User = get_user_model()
 
@@ -73,6 +74,46 @@ class GamePermissionTests(TestCase):
             self.editor
         )
 
+    def test_editor_cannot_update_another_users_game(self):
+        permission = Permission.objects.get(
+            codename='change_game',
+            content_type__app_label='games',
+        )
+        self.editor.user_permissions.add(permission)
+
+        game = Game.objects.create(
+            title='Test Game',
+            description='Test description',
+            release_date=date(2011, 1, 1),
+            developer='Test Developer',
+            publisher='Test Publisher',
+            created_by=self.regular_user,
+        )
+
+        self.client.force_login(self.editor)
+
+        response = self.client.get(
+            reverse('game-update', kwargs={'pk': game.pk})
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_editor_cannot_update_nonexistent_game(self):
+        self.editor.user_permissions.add(
+            Permission.objects.get(
+                codename='change_game',
+                content_type__app_label='games',
+            )
+        )
+        self.client.force_login(self.editor)
+
+        response = self.client.get(
+            reverse("game-update", kwargs={"pk": 999999})
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+
 
 
 class GameAPITests(APITestCase):
@@ -98,6 +139,39 @@ class GameAPITests(APITestCase):
         response = self.client.get('/api/games/999999/')
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
+
+
+class GameFormTests(TestCase):
+    def test_game_form_rejects_release_date_before_1970(self):
+        form_data = {
+            'title': 'Test RPG',
+            'description': 'A test role-playing game.',
+            'release_date': '1969-12-31',
+            'developer': 'Test Studio',
+            'publisher': 'Test Publisher',
+            'genres': [],
+            'platforms': [],
+        }
+
+        form = GameForm(data=form_data)
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('release_date', form.errors)
+
+    def test_game_form_accepts_release_date_1970(self):
+        form_data = {
+            'title': 'Test RPG',
+            'description': 'A test role-playing game.',
+            'release_date': '1970-01-01',
+            'developer': 'Test Studio',
+            'publisher': 'Test Publisher',
+            'genres': [],
+            'platforms': [],
+        }
+
+        form = GameForm(data=form_data)
+
+        self.assertTrue(form.is_valid(), form.errors)
 
 
 

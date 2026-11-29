@@ -97,8 +97,18 @@ class GameListView(ListView):
 
         context['genres'] = Genre.objects.all()
         context['platforms'] = Platform.objects.all()
-        context['selected_genre'] = self.request.GET.get('genre')
-        context['selected_platform'] = self.request.GET.get('platform')
+        try:
+            genre_id = int(self.request.GET.get('genre'))
+            context['selected_genre'] = str(genre_id) if genre_id > 0 else None
+        except (ValueError, TypeError):
+            context['selected_genre'] = None
+
+        try:
+            platform_id = int(self.request.GET.get('platform'))
+            context['selected_platform'] = str(platform_id) if platform_id > 0 else None
+        except (ValueError, TypeError):
+            context['selected_platform'] = None
+
         context['selected_sort'] = sort
 
         return context

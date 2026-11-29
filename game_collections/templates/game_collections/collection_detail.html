@@ -1,5 +1,7 @@
 {% extends 'base.html' %}
 
+{% block title %}{{ collection.name }} | GameShelf{% endblock %}
+
 {% block content %}
 <div class="container py-4">
 
@@ -14,17 +16,19 @@
         {{ collection.description|default:"No description." }}
     </p>
 
-    <div class="mb-4">
-        <a href="{% url 'collection-update' collection.pk %}"
-           class="btn btn-warning">
-            Edit Collection
-        </a>
+    {% if request.user == collection.user %}
+        <div class="mb-4">
+            <a href="{% url 'collection-update' collection.pk %}"
+               class="btn btn-warning">
+                Edit Collection
+            </a>
 
-        <a href="{% url 'collection-delete' collection.pk %}"
-           class="btn btn-danger">
-            Delete Collection
-        </a>
-    </div>
+            <a href="{% url 'collection-delete' collection.pk %}"
+               class="btn btn-danger">
+                Delete Collection
+            </a>
+        </div>
+    {% endif %}
 
     <h3>Games in this Collection</h3>
 
@@ -54,10 +58,12 @@
                     No games added to this collection yet.
                 </p>
 
-                <a href="{% url 'collection-update' collection.pk %}"
-                   class="btn btn-primary">
-                    Add Games
-                </a>
+                {% if request.user == collection.user %}
+                    <a href="{% url 'collection-update' collection.pk %}"
+                       class="btn btn-primary">
+                        Add Games
+                    </a>
+                {% endif %}
             </div>
         {% endfor %}
     </div>

@@ -2,6 +2,8 @@ from django import forms
 
 from .models import Game, Genre
 
+from datetime import date
+
 
 class GameForm(forms.ModelForm):
     class Meta:
@@ -54,6 +56,17 @@ class GameForm(forms.ModelForm):
             )
 
         return title
+
+
+    def clean_release_date(self):
+        release_date = self.cleaned_data['release_date']
+
+        if release_date < date(1970, 1, 1):
+            raise forms.ValidationError(
+                'Release date cannot be earlier than January 1, 1970.'
+            )
+
+        return release_date
 
 
 class GenreForm(forms.ModelForm):
