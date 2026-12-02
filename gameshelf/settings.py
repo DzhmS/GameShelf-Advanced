@@ -162,6 +162,7 @@ STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
 
+
 STORAGES = {
     'default': {
         'BACKEND': 'django.core.files.storage.FileSystemStorage',
@@ -170,6 +171,26 @@ STORAGES = {
         'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
     },
 }
+
+USE_S3_STORAGE = os.getenv('USE_S3_STORAGE', 'False').lower() == 'true'
+
+if USE_S3_STORAGE:
+    STORAGES['default'] = {
+        'BACKEND': 'storages.backends.s3.S3Storage',
+        'OPTIONS': {
+            'bucket_name': os.environ['AWS_STORAGE_BUCKET_NAME'],
+            'access_key': os.environ['AWS_ACCESS_KEY_ID'],
+            'secret_key': os.environ['AWS_SECRET_ACCESS_KEY'],
+            'endpoint_url': os.environ['AWS_S3_ENDPOINT_URL'],
+            'region_name': os.environ['AWS_S3_REGION_NAME'],
+            'addressing_style': 'virtual',
+            'querystring_auth': True,
+            'querystring_expire': 3600,
+            'file_overwrite': False,
+            'default_acl': None,
+        },
+    }
+
 
 LOGIN_REDIRECT_URL = 'game-list'
 LOGIN_URL = 'login'
